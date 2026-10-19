@@ -1,0 +1,6 @@
+prowler-output/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.venv
