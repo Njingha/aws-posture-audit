@@ -1,5 +1,7 @@
 # Audit de posture AWS et remédiation — rapport
 
+# Auditeur Njingha
+
 **Date :** 2026-10-19 · **Outil :** Prowler 5.45.0 · **Remédiation :** Terraform
 **Version publique :** aucun identifiant de compte, ARN ou nom de ressource n'y figure.
 
@@ -15,13 +17,13 @@ Un audit de posture a été réalisé sur un compte AWS personnel, avec un outil
 
 ## 2. Méthode
 
-| Étape | Détail |
-|---|---|
-| Accès | un utilisateur dédié, sans accès console, en lecture seule (politiques gérées `SecurityAudit` et `ViewOnlyAccess`, plus une politique complémentaire de Prowler dont l'action d'écriture vers Security Hub a été retirée) |
-| Scan « avant » | `prowler aws -p prowler --output-formats csv json-ocsf html`, toutes régions, tous contrôles |
-| Triage | chaque contrôle classé : corriger, corriger après accord, action manuelle, recommander, accepter le risque |
-| Remédiation | Terraform, un fichier par domaine, un commit par correctif, plan examiné avant chaque application |
-| Scan « après » | commande, version et périmètre strictement identiques |
+| Étape          | Détail                                                                                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accès          | un utilisateur dédié, sans accès console, en lecture seule (politiques gérées `SecurityAudit` et `ViewOnlyAccess`, plus une politique complémentaire de Prowler dont l'action d'écriture vers Security Hub a été retirée) |
+| Scan « avant » | `prowler aws -p prowler --output-formats csv json-ocsf html`, toutes régions, tous contrôles                                                                                                                              |
+| Triage         | chaque contrôle classé : corriger, corriger après accord, action manuelle, recommander, accepter le risque                                                                                                                |
+| Remédiation    | Terraform, un fichier par domaine, un commit par correctif, plan examiné avant chaque application                                                                                                                         |
+| Scan « après » | commande, version et périmètre strictement identiques                                                                                                                                                                     |
 
 **Précaution de méthode.** Un premier scan limité au benchmark CIS (41 contrôles sur 663) a été écarté comme référence « avant » : comparé à un second scan complet, il aurait fait croire à une dégradation. Une comparaison n'est honnête que si l'outil, la version, les options et le périmètre sont les mêmes.
 
@@ -29,38 +31,38 @@ Un audit de posture a été réalisé sur un compte AWS personnel, avec un outil
 
 ## 3. Résultats avant / après
 
-| Sévérité (échecs) | Avant | Après | Écart |
-|---|---|---|---|
-| critical | 2 | 2 | 0 |
-| high | 98 | 79 | -19 |
-| medium | 124 | 119 | -5 |
-| low | 108 | 95 | -13 |
-| **Total** | **332** | **295** | **-37** |
+| Sévérité (échecs) | Avant   | Après   | Écart   |
+| ----------------- | ------- | ------- | ------- |
+| critical          | 2       | 2       | 0       |
+| high              | 98      | 79      | -19     |
+| medium            | 124     | 119     | -5      |
+| low               | 108     | 95      | -13     |
+| **Total**         | **332** | **295** | **-37** |
 
 Les contrôles réussis passent de 155 à 223. Le nombre de résultats évalués passe de 496 à 527 : créer une trail et son bucket a fait apparaître 14 nouveaux constats (7 medium, 7 low) sur ces ressources, tous traités en recommandations (section 6). C'est pourquoi les `medium` baissent de 5 alors que 12 ont été résolus.
 
 ## 4. Correctifs appliqués
 
-| # | Correctif | Contrôles résolus | Risque et mesure de précaution |
-|---|---|---|---|
-| 1 | **Blocage d'accès public S3 au niveau du compte** | préventif, non mesuré (aucun bucket n'existait) | aucun bucket concerné. À lever volontairement pour publier un site statique |
-| 2 | **Trail CloudTrail multi-région**, événements de gestion, validation d'intégrité des logs, bucket dédié privé, chiffré, logs expirés à 30 jours | `cloudtrail_multi_region_enabled` et `..._logging_management_events` (17 régions chacun) | politique de bucket limitée au service CloudTrail et à cette trail, accès non chiffré refusé ; événements de données (payants) non activés |
-| 3 | **IAM Access Analyzer** (analyseur d'accès externe, gratuit) | `accessanalyzer_enabled` : 17 → 15 | activé dans les 2 régions qui contiennent des ressources ; 15 régions restent hors couverture (risque accepté) |
-| 4 | **Politique de mots de passe IAM** : 14 caractères, majuscule, minuscule, chiffre, symbole, historique de 24 | 6 contrôles `iam_password_policy_*` | ne s'applique qu'aux mots de passe futurs ; pas d'expiration forcée et changement autorisé pour l'utilisateur, donc pas de risque de verrouillage |
-| 5 | **ACL réseau par défaut** : trafic entrant limité au VPC (fin de l'ouverture à Internet sur tous les ports, dont SSH et RDP) | 3 contrôles `ec2_networkacl_*` dans 2 régions | vérifié avant : aucune instance ni interface réseau. Une ACL ne retient pas l'état des connexions : une future charge de travail doit aller dans un VPC dédié |
+| #   | Correctif                                                                                                                                       | Contrôles résolus                                                                        | Risque et mesure de précaution                                                                                                                                |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Blocage d'accès public S3 au niveau du compte**                                                                                               | préventif, non mesuré (aucun bucket n'existait)                                          | aucun bucket concerné. À lever volontairement pour publier un site statique                                                                                   |
+| 2   | **Trail CloudTrail multi-région**, événements de gestion, validation d'intégrité des logs, bucket dédié privé, chiffré, logs expirés à 30 jours | `cloudtrail_multi_region_enabled` et `..._logging_management_events` (17 régions chacun) | politique de bucket limitée au service CloudTrail et à cette trail, accès non chiffré refusé ; événements de données (payants) non activés                    |
+| 3   | **IAM Access Analyzer** (analyseur d'accès externe, gratuit)                                                                                    | `accessanalyzer_enabled` : 17 → 15                                                       | activé dans les 2 régions qui contiennent des ressources ; 15 régions restent hors couverture (risque accepté)                                                |
+| 4   | **Politique de mots de passe IAM** : 14 caractères, majuscule, minuscule, chiffre, symbole, historique de 24                                    | 6 contrôles `iam_password_policy_*`                                                      | ne s'applique qu'aux mots de passe futurs ; pas d'expiration forcée et changement autorisé pour l'utilisateur, donc pas de risque de verrouillage             |
+| 5   | **ACL réseau par défaut** : trafic entrant limité au VPC (fin de l'ouverture à Internet sur tous les ports, dont SSH et RDP)                    | 3 contrôles `ec2_networkacl_*` dans 2 régions                                            | vérifié avant : aucune instance ni interface réseau. Une ACL ne retient pas l'état des connexions : une future charge de travail doit aller dans un VPC dédié |
 
 Aucun correctif n'a modifié l'utilisateur administrateur, ses clés, son MFA ni le compte root. Chaque application a été vérifiée par lecture directe de l'état dans AWS.
 
 ## 5. Risques résiduels
 
-| Risque | Sévérité | Pourquoi il reste |
-|---|---|---|
-| MFA matériel du compte root absent | critical | nécessite une clé physique, action manuelle |
-| Privilèges d'administration permanents sur l'utilisateur principal | critical | à remplacer par un rôle d'administration à moindre privilège ; touche l'accès de l'auditeur |
-| MFA absent sur l'utilisateur administrateur, clé d'accès de plus de 90 jours | high / medium | actions manuelles, avec création et test de la nouvelle clé avant suppression de l'ancienne |
-| Détection de menaces, agrégation de conformité et analyse de vulnérabilités désactivées | high / medium | services payants |
-| Access Analyzer absent dans 15 régions | low | aucune ressource dans ces régions |
-| Gouvernance des charges d'IA (Bedrock, SageMaker) absente : journalisation d'invocation, garde-fous, surveillance | medium / low | le compte n'en utilise pas ; à traiter avant tout usage |
+| Risque                                                                                                            | Sévérité      | Pourquoi il reste                                                                           |
+| ----------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------- |
+| MFA matériel du compte root absent                                                                                | critical      | nécessite une clé physique, action manuelle                                                 |
+| Privilèges d'administration permanents sur l'utilisateur principal                                                | critical      | à remplacer par un rôle d'administration à moindre privilège ; touche l'accès de l'auditeur |
+| MFA absent sur l'utilisateur administrateur, clé d'accès de plus de 90 jours                                      | high / medium | actions manuelles, avec création et test de la nouvelle clé avant suppression de l'ancienne |
+| Détection de menaces, agrégation de conformité et analyse de vulnérabilités désactivées                           | high / medium | services payants                                                                            |
+| Access Analyzer absent dans 15 régions                                                                            | low           | aucune ressource dans ces régions                                                           |
+| Gouvernance des charges d'IA (Bedrock, SageMaker) absente : journalisation d'invocation, garde-fous, surveillance | medium / low  | le compte n'en utilise pas ; à traiter avant tout usage                                     |
 
 ## 6. Coût
 
@@ -72,14 +74,14 @@ Aucun correctif n'a modifié l'utilisateur administrateur, ses clés, son MFA ni
 
 Les objectifs ci-dessous sont des **propositions** à convenir avec le propriétaire du compte.
 
-| Priorité | Action | Objectif proposé |
-|---|---|---|
-| 1 | MFA sur l'utilisateur administrateur et le compte root, remplacement de l'administrateur permanent par un rôle à moindre privilège | 100 % des constats `critical` et `high` d'identité, sous 30 jours |
-| 2 | Rotation de la clé d'accès ancienne, suppression des clés inutiles | sous 30 jours |
-| 3 | Décider des services payants (détection de menaces, agrégation de conformité) selon le budget et le niveau de risque accepté | décision écrite, sous 60 jours |
-| 4 | Alarmes sur les événements sensibles (usage root, changements de politiques, connexions sans MFA) | après décision sur la journalisation vers CloudWatch |
-| 5 | Chiffrement du bucket de logs par clé KMS et journaux d'accès du bucket | selon le niveau d'exigence |
-| 6 | Avant tout usage de Bedrock ou SageMaker : journalisation, garde-fous, revue des accès | préalable à la mise en service |
+| Priorité | Action                                                                                                                             | Objectif proposé                                                  |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1        | MFA sur l'utilisateur administrateur et le compte root, remplacement de l'administrateur permanent par un rôle à moindre privilège | 100 % des constats `critical` et `high` d'identité, sous 30 jours |
+| 2        | Rotation de la clé d'accès ancienne, suppression des clés inutiles                                                                 | sous 30 jours                                                     |
+| 3        | Décider des services payants (détection de menaces, agrégation de conformité) selon le budget et le niveau de risque accepté       | décision écrite, sous 60 jours                                    |
+| 4        | Alarmes sur les événements sensibles (usage root, changements de politiques, connexions sans MFA)                                  | après décision sur la journalisation vers CloudWatch              |
+| 5        | Chiffrement du bucket de logs par clé KMS et journaux d'accès du bucket                                                            | selon le niveau d'exigence                                        |
+| 6        | Avant tout usage de Bedrock ou SageMaker : journalisation, garde-fous, revue des accès                                             | préalable à la mise en service                                    |
 
 Un pourcentage de constats peut masquer un problème grave resté dans le reste : les objectifs portent d'abord sur les sévérités `critical` et `high`, et chaque constat non corrigé est justifié.
 
