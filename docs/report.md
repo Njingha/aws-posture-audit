@@ -92,3 +92,25 @@ Un pourcentage de constats peut masquer un problème grave resté dans le reste 
 - Le compte est vide de charges de travail (aucune instance, base de données ni bucket applicatif) : les résultats décrivent un socle de sécurité, pas la protection d'une application.
 - Deux contrôles liés à l'accès inutilisé aux services d'IA se sont améliorés sans qu'aucun correctif en soit la cause ; la cause n'a pas été vérifiée.
 - L'utilisateur d'audit a une clé temporaire, supprimée en fin de mission. Elle apparaît elle-même comme un constat d'identifiants à longue durée de vie.
+
+## 9. Correctifs après l'audit
+
+**Date :** 2026-11-30 · **Mode :** actions manuelles dans la console AWS, contrôles en lecture seule dans CloudShell.
+
+Les sections précédentes décrivent l'état au 2026-10-19. Aucun nouveau scan Prowler n'a été lancé : les chiffres avant/après restent inchangés et les statuts ci-dessous ne sont pas des résultats Prowler.
+
+| Constat | Action | Vérification | Statut |
+| --- | --- | --- | --- |
+| MFA absent sur l'utilisateur administrateur | MFA par application d'authentification activé | `list-mfa-devices` : 1 dispositif ; connexion à la console réussie | Fait |
+| Clé d'accès de plus de 90 jours (aucune utilisation enregistrée) | clé désactivée, non supprimée | `list-access-keys` : `Inactive` | Fait (désactivation) ; suppression à faire |
+| Seconde clé d'accès, relevée ce jour (moins de 90 jours) | clé désactivée, sans remplacement faute de besoin ; non supprimée | `list-access-keys` : `Inactive` | Fait (désactivation) ; suppression à faire |
+| Clé d'accès du compte root | aucune action | `get-account-summary` : `AccountAccessKeysPresent` = 0 | Vérifié : absente |
+| MFA matériel du compte root absent (critical) | aucune action ; un MFA par application est en place | `get-account-summary` : `AccountMFAEnabled` = 1 ; type lu dans la console | Ouvert |
+| Clé temporaire de l'utilisateur d'audit | aucune action ce jour | liste des clés de tous les utilisateurs IAM : aucune clé d'audit restante | Vérifié : aucune clé d'audit |
+| Privilèges d'administration permanents (critical) | hors périmètre de cette intervention | non revérifié | Ouvert, risque résiduel |
+
+### Risques résiduels au 2026-11-30
+
+- **Privilèges d'administration permanents :** la compromission d'une session de l'administrateur donne le contrôle du compte. Le MFA réduit la probabilité, pas l'impact. Piste : rôle d'administration assumé à la demande.
+- **MFA matériel root :** le MFA par application protège la connexion, mais reste exposé à l'hameçonnage du code. Piste : clé de sécurité physique.
+- **Clés désactivées non supprimées :** elles peuvent être réactivées par un principal qui en a le droit. Suppression proposée à partir du 2026-12-07, si aucun usage oublié n'est apparu.

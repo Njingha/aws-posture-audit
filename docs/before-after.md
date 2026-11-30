@@ -69,6 +69,8 @@ Créer une trail et son bucket a fait apparaître 14 constats sur ces nouvelles 
 
 ## Risques résiduels
 
+État au moment du scan « après » (2026-10-19). Des actions manuelles ont suivi le 2026-11-30 (MFA de l'utilisateur administrateur, désactivation de ses clés d'accès) : voir la section 9 de [report.md](report.md). Sans nouveau scan, les chiffres de cette page sont inchangés.
+
 - Les 2 constats `critical` restent inchangés par choix : MFA matériel du compte root et privilèges d'administration de l'utilisateur administrateur. Ils touchent l'accès de l'auditeur et sont des actions manuelles.
 - Les constats `high` restants portent surtout sur des services payants non activés (GuardDuty, Security Hub, Config) et sur l'identité (MFA, clés d'accès).
 - Access Analyzer reste désactivé dans 15 régions sur 17.
