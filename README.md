@@ -32,6 +32,8 @@ The raw total counts the same check once per region (17 regions), so severity is
 
 The two `critical` findings (hardware MFA on the root account, permanent administrator privileges) and the other identity findings are manual actions on the access used to sign in, so they were documented, not automated. Paid services (threat detection, configuration recording, vulnerability scanning) were not enabled.
 
+**Update 2026-11-30 (manual, after the audit):** MFA was enabled on the administrator user and its access keys were deactivated (deletion pending); no root access key exists. Hardware root MFA and permanent administrator privileges remain open. No new scan was run, so the figures above are unchanged. Details: section 9 of [docs/report.md](docs/report.md).
+
 ### Repository
 
 | Path | Content |
@@ -96,6 +98,8 @@ Le total brut compte le même contrôle une fois par région (17 régions) : la 
 ### Ce qui n'a volontairement pas été fait
 
 Les deux constats `critical` (MFA matériel du compte root, privilèges d'administrateur permanents) et les autres constats d'identité sont des actions manuelles sur l'accès utilisé pour se connecter : ils sont documentés, pas automatisés. Les services payants (détection de menaces, enregistrement de configuration, analyse de vulnérabilités) n'ont pas été activés.
+
+**Mise à jour du 2026-11-30 (manuelle, après l'audit) :** MFA activé sur l'utilisateur administrateur et ses clés d'accès désactivées (suppression à faire) ; aucune clé root n'existe. Le MFA matériel root et les privilèges d'administrateur permanents restent ouverts. Aucun nouveau scan n'a été lancé : les chiffres ci-dessus sont inchangés. Détail : section 9 de [docs/report.md](docs/report.md).
 
 ### Dépôt
 
